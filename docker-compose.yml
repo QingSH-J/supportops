@@ -1,0 +1,18 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: supportops-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: supportops
+      POSTGRES_PASSWORD: supportops_password
+      POSTGRES_DB: supportops_agent
+    ports:
+      # Host 5432 is taken by a local brew postgresql@16; map to 5433 to avoid the clash.
+      - "5433:5432"
+    volumes:
+      - supportops_pg_data:/var/lib/postgresql/data
+      - ./infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  supportops_pg_data:
