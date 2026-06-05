@@ -41,6 +41,41 @@ export type DocumentChunkRecord = {
   token_count: number | null;
 };
 
+export type RetrievedChunk = {
+  chunk_id: number;
+  document_id: number;
+  chunk_index: number;
+  source_title: string;
+  page_number: number | null;
+  score: number;
+  content: string;
+};
+
+export type RagSearchRequest = {
+  question: string;
+  top_k?: number;
+  document_id?: number | null;
+};
+
+export type RagSearchResponse = {
+  question: string;
+  top_k: number;
+  result_count: number;
+  chunks: RetrievedChunk[];
+};
+
+export type RagAnswerRequest = {
+  question: string;
+  top_k?: number;
+  document_id?: number | null;
+};
+
+export type RagAnswerResponse = {
+  question: string;
+  answer: string;
+  citations: RetrievedChunk[];
+};
+
 export type RegisterPayload = {
   username: string;
   email: string;
@@ -133,6 +168,72 @@ export function getDocumentChunks(token: string, documentId: number) {
   return apiRequest<DocumentChunkRecord[]>(`/documents/${documentId}/chunks`, {
     token,
   });
+}
+
+export function listDocuments(token: string) {
+  return apiRequest<DocumentRecord[]>("/documents", { token });
+}
+
+export function searchRag(token: string, payload: RagSearchRequest) {
+  return apiRequest<RagSearchResponse>("/rag/search", {
+    method: "POST",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export function answerRag(token: string, payload: RagAnswerRequest) {
+  return apiRequest<RagAnswerResponse>("/rag/answer", {
+    method: "POST",
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function answerRagStream(
+  token: string,
+  payload: RagAnswerRequest,
+  onToken: (token: string) => void,
+) {
+  const response = await fetch(`${API_BASE_URL}/rag/answer/stream`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readError(response));
+  }
+
+  if (!response.body) {
+    throw new Error("Streaming response body is not available.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let answer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) {
+      break;
+    }
+
+    const chunk = decoder.decode(value, { stream: true });
+    answer += chunk;
+    onToken(answer);
+  }
+
+  const finalChunk = decoder.decode();
+  if (finalChunk) {
+    answer += finalChunk;
+    onToken(answer);
+  }
+
+  return answer;
 }
 
 export function saveToken(token: string) {

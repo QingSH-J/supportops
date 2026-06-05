@@ -2,6 +2,8 @@ from sqlalchemy.orm import Session
 
 from apps.api.document.models import DocumentChunk, Document
 
+SearchSimilarityRow = tuple[DocumentChunk, str, float]
+
 
 def search_similarity(
     db: Session,
@@ -10,7 +12,7 @@ def search_similarity(
     query_vector: list[float],
     top_k: int = 5,
     document_id: int | None = None,
-):
+) -> list[SearchSimilarityRow]:
     """
     Search for similar chunks based on cosine similarity.
 
@@ -22,7 +24,7 @@ def search_similarity(
     - document_id (int | None): Optional document ID used to restrict the search to one document.
 
     Returns:
-    - list: A list of rows containing DocumentChunk, source title, and cosine distance.
+    - list[SearchSimilarityRow]: A list of rows containing DocumentChunk, source title, and cosine distance.
     """
     distance = DocumentChunk.embedding.cosine_distance(query_vector)
 

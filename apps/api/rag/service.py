@@ -1,8 +1,8 @@
-
 from sqlalchemy.orm import Session
 
 from apps.api.common.embedding import embedding_query
-from apps.api.common.llm import generate_answer
+from apps.api.common.llm import generate_answer, generate_answer_stream
+from apps.api.rag.prompts import RAG_SYSTEM_PROMPT, build_rag_user_prompt
 from apps.api.rag.repository import search_similarity
 from apps.api.rag.schemas import (
     RagAnswerRequest,
@@ -11,8 +11,7 @@ from apps.api.rag.schemas import (
     RagSearchResponse,
     RetrievedChunk,
 )
-from apps.api.common.llm import generate_answer
-from apps.api.rag.prompts import build_rag_user_prompt, RAG_SYSTEM_PROMPT
+
 
 def search_knowledge(
     db: Session,
@@ -82,15 +81,13 @@ def _distance_to_score(distance: float) -> float:
 
 
 def answer_question(
-        db: Session,
-        user_id: int,
-        payload: RagAnswerRequest,
+    db: Session,
+    *,
+    user_id: int,
+    payload: RagAnswerRequest,
 ) -> RagAnswerResponse:
     """
     Answer a question using retrieved chunks as context.
-
-    This is a placeholder implementation. In a real application, this would
-    involve passing the retrieved chunks to an LLM to generate an answer.
 
     Args:
     - db (Session): The database session to use for the query.
@@ -100,7 +97,6 @@ def answer_question(
     Returns:
     - RagAnswerResponse: The response containing the answer and citations.
     """
-
     search_response = search_knowledge(
         db=db,
         user_id=user_id,
@@ -111,18 +107,67 @@ def answer_question(
         ),
     )
 
+    if not search_response.chunks:
+        return RagAnswerResponse(
+            question=payload.question,
+            answer="I do not have enough information in the uploaded documents to answer this question.",
+            citations=[],
+        )
+
     prompt = build_rag_user_prompt(
         question=payload.question,
         chunks=search_response.chunks,
     )
 
     answer = generate_answer(
-        prompt=prompt,
-        system_prompt=RAG_SYSTEM_PROMPT
+        system_prompt=RAG_SYSTEM_PROMPT,
+        user_prompt=prompt,
     )
 
     return RagAnswerResponse(
         question=payload.question,
         answer=answer,
         citations=search_response.chunks,
+    )
+
+
+def answer_question_stream(
+    db: Session,
+    *,
+    user_id: int,
+    payload: RagAnswerRequest,
+):
+    """
+    Stream an answer to a question using retrieved chunks as context.
+
+    Args:
+    - db (Session): The database session to use for the query.
+    - user_id (int): The ID of the user performing the search.
+    - payload (RagAnswerRequest): The request containing question, top_k, and optional document filter.
+
+    Yields:
+    - str: Chunks of the generated answer as they are produced by the LLM.
+    """
+    search_response = search_knowledge(
+        db=db,
+        user_id=user_id,
+        payload=RagSearchRequest(
+            question=payload.question,
+            top_k=payload.top_k,
+            document_id=payload.document_id,
+        ),
+    )
+
+    if not search_response.chunks:
+        yield "I do not have enough information in the uploaded documents to answer this question."
+        return
+
+    prompt = build_rag_user_prompt(
+        question=payload.question,
+        chunks=search_response.chunks,
+    )
+
+    yield from generate_answer_stream(
+        system_prompt=RAG_SYSTEM_PROMPT,
+        user_prompt=prompt,
     )

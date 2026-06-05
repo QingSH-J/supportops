@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { HomeAuthActions } from "./HomeAuthActions";
+
 const workflow = [
   {
     title: "Knowledge ingestion",
@@ -61,20 +63,7 @@ export default function Home() {
             <a href="#modules">Modules</a>
             <a href="#status">Status</a>
           </div>
-          <div className="flex items-center gap-3 text-sm">
-            <Link
-              href="/login"
-              className="hidden text-[var(--ink-soft)] transition hover:text-[var(--foreground)] sm:inline"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-sm bg-[var(--foreground)] px-4 py-2 text-[var(--background)] transition hover:bg-[var(--accent)]"
-            >
-              Start
-            </Link>
-          </div>
+          <HomeAuthActions />
         </nav>
       </header>
 
@@ -94,20 +83,7 @@ export default function Home() {
                 cases, and expose the operational data engineers need.
               </p>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/register"
-                className="rounded-sm bg-[var(--foreground)] px-5 py-3 text-center text-sm font-medium text-[var(--background)] transition hover:bg-[var(--accent)]"
-              >
-                Create account
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-sm border border-[var(--line)] px-5 py-3 text-center text-sm font-medium transition hover:border-[var(--foreground)]"
-              >
-                Log in to workspace
-              </Link>
-            </div>
+            <HomeAuthActions variant="hero" />
           </div>
 
           <div className="border border-[var(--foreground)] bg-[var(--panel)]">

@@ -2,11 +2,33 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 from apps.api.auth.models import User
 from apps.api.database import get_db
-from apps.api.document.repository import list_chunks_by_document
+from apps.api.document.repository import list_chunks_by_document, list_documents_by_user
 from apps.api.document.schemas import DocumentChunkResponse, DocumentResponse
 from apps.api.document.service import ingest_document
 from apps.api.auth.dependencies import get_current_user
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+@router.get("", response_model=list[DocumentResponse])
+def list_documents(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    List documents owned by the current user.
+
+    Args:
+    - db (Session): The database session provided by FastAPI dependency injection.
+    - current_user (User): The authenticated user provided by JWT dependency injection.
+
+    Returns:
+    - list[DocumentResponse]: The user's uploaded documents ordered by creation time.
+    """
+    return list_documents_by_user(
+        db=db,
+        user_id=current_user.id,
+    )
+
 
 @router.post("/document", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 def create_document(
@@ -40,3 +62,5 @@ def list_document_chunks(
         document_id=document_id,
         user_id=current_user.id,
     )
+
+

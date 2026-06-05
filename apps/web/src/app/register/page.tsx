@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
-import { loginUser, registerUser, saveToken } from "@/lib/api";
+import { loginUser, readToken, registerUser, saveToken } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -13,6 +13,12 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (readToken()) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,7 +41,7 @@ export default function RegisterPage() {
     <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
       <section className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-md">
-          <Link href="/" className="text-lg font-semibold">
+          <Link href="/dashboard" className="text-lg font-semibold">
             SupportOps Agent
           </Link>
           <p className="mt-12 text-sm font-medium uppercase text-[var(--accent)]">
